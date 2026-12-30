@@ -52,6 +52,7 @@ sign --preserve-metadata=entitlements "$SPARKLE/Versions/B/XPCServices/Downloade
 sign "$SPARKLE/Versions/B/Autoupdate"
 sign "$SPARKLE/Versions/B/Updater.app"
 sign "$SPARKLE"
+sign "$APP/Contents/MacOS/transmission-daemon"
 sign "$APP"
 codesign --verify --deep --strict "$APP"
 

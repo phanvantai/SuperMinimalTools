@@ -14,6 +14,7 @@ struct SettingsView: View {
     @Bindable var updater: AppUpdater
     @Bindable var clipboard: ClipboardHistory
     @Bindable var vietnamese: VietnameseInput
+    @Bindable var torrents: TorrentStore
     @Environment(\.openWindow) private var openWindow
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage("diskCleanerEnabled") private var diskCleanerEnabled = false
@@ -42,6 +43,11 @@ struct SettingsView: View {
                 Toggle(isOn: $clipboard.isEnabled) {
                     Text("Clipboard History")
                     Text("Remembers copied text. Press ⌃⌘V anywhere to pick an item.")
+                }
+
+                Toggle(isOn: $torrents.isEnabled) {
+                    Text("Torrents")
+                    Text("Downloads magnet links and .torrent files. Turning it off pauses everything and keeps your files.")
                 }
 
                 Toggle(isOn: $vietnamese.isEnabled) {

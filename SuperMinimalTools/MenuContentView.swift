@@ -15,6 +15,7 @@ struct MenuContentView: View {
     var clipboard: ClipboardHistory
     @Bindable var vietnamese: VietnameseInput
     var keepAwake: KeepAwake
+    var torrents: TorrentStore
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @AppStorage("diskCleanerEnabled") private var diskCleanerEnabled = false
@@ -27,6 +28,13 @@ struct MenuContentView: View {
 
             Divider()
             KeepAwakeRow(keepAwake: keepAwake)
+
+            if torrents.isEnabled {
+                Divider()
+                TorrentMenuRow(store: torrents) {
+                    open("torrents")
+                }
+            }
 
             if diskCleanerEnabled || clipboard.isEnabled || vietnamese.isEnabled {
                 Divider()
@@ -233,6 +241,55 @@ private struct ReadoutRow: View {
                 .monospacedDigit()
                 .gridColumnAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+}
+
+/// What the torrents are doing; clicking it opens their window.
+private struct TorrentMenuRow: View {
+    var store: TorrentStore
+    var action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "arrow.down.circle")
+                    .frame(width: 16)
+                    .foregroundStyle(isHovered ? .white : .secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Torrents")
+                    Text(status)
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(isHovered ? .white.opacity(0.8) : .secondary)
+                    if store.state == .running, let progress = store.summary.progress {
+                        ProgressView(value: progress)
+                            .controlSize(.small)
+                            .tint(isHovered ? .white : .blue)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(isHovered ? .white : .primary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(isHovered ? Color.accentColor : .clear)
+            )
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+
+    private var status: String {
+        switch store.state {
+        case .off: "Off"
+        case .starting: "Starting"
+        case .running: store.summary.text
+        case .failed: "Stopped. Click for details."
         }
     }
 }

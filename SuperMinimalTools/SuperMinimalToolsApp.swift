@@ -15,6 +15,7 @@ struct SuperMinimalToolsApp: App {
     @State private var clipboard = ClipboardHistory()
     @State private var vietnamese = VietnameseInput()
     @State private var keepAwake = KeepAwake()
+    @State private var torrents = TorrentStore()
 
     init() {
         Self.terminateOlderInstances()
@@ -22,16 +23,23 @@ struct SuperMinimalToolsApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContentView(stats: stats, updater: updater, clipboard: clipboard, vietnamese: vietnamese, keepAwake: keepAwake)
+            MenuContentView(stats: stats, updater: updater, clipboard: clipboard, vietnamese: vietnamese, keepAwake: keepAwake, torrents: torrents)
         } label: {
             StatusBarLabel(stats: stats, vietnamese: vietnamese)
         }
         .menuBarExtraStyle(.window)
 
         Window("SuperMinimalTools Settings", id: "settings") {
-            SettingsView(stats: stats, updater: updater, clipboard: clipboard, vietnamese: vietnamese)
+            SettingsView(stats: stats, updater: updater, clipboard: clipboard, vietnamese: vietnamese, torrents: torrents)
         }
         .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+
+        Window("Torrents", id: "torrents") {
+            TorrentsView(store: torrents)
+        }
+        .defaultSize(width: 680, height: 520)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
@@ -79,6 +87,11 @@ struct StatusBarLabel: View {
                 // Dev/testing hook: `open SuperMinimalTools.app --args --open-settings`
                 if CommandLine.arguments.contains("--open-settings") {
                     openWindow(id: "settings")
+                    NSApp.activate()
+                }
+                // Dev/testing hook: `open SuperMinimalTools.app --args --open-torrents`
+                if CommandLine.arguments.contains("--open-torrents") {
+                    openWindow(id: "torrents")
                     NSApp.activate()
                 }
                 // Dev/testing hook: exports the live readout as a PNG for docs:

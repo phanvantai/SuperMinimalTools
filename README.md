@@ -4,7 +4,7 @@
 
 <h1 align="center">SuperMinimalTools</h1>
 
-<p align="center">A super-minimal macOS menu bar utility: CPU temperature, network speed, and a developer-focused disk cleaner. No Electron, no subscriptions, no telemetry — one tiny native app.</p>
+<p align="center">A super-minimal macOS menu bar utility: CPU temperature, network speed, a developer-focused disk cleaner, and a small torrent client. No Electron, no subscriptions, no telemetry — one tiny native app.</p>
 
 <p align="center">
   <img src="docs/menubar.png" width="240" alt="Menu bar readout: CPU temperature, download and upload speed">
@@ -40,6 +40,14 @@
 - Remembers the last 200 pieces of text you copy, with the app they came from.
 - Press **⌃⌘V** anywhere (or choose **Clipboard History…**) for a Spotlight-style picker: type to search, ↑/↓ to choose, ↩ to copy it back, then ⌘V to paste. Right-click an item to delete it.
 - Text that password managers mark as concealed or transient is never recorded. The history is stored only on your Mac (`~/Library/Application Support/com.boolery.SuperMinimalTools/clipboard-history.json`, readable only by you) and is deleted when you turn the feature off.
+
+**⬇️ Torrents** — off by default; turn it on in **Settings…**:
+
+- Add magnet links, info hashes, links to `.torrent` files, or drop a `.torrent` file on the window. DHT, PEX and µTP are supported.
+- The dropdown shows how many torrents are downloading, the speed and the combined progress; click it to open the full window.
+- Pause and resume, choose which files to download, limit speeds, and pick the download folder (Downloads by default).
+- Seeding stops at a ratio of 1.0 — you give back as much as you took. Change it in the window's options.
+- Removing a torrent keeps its files, or moves them to the Trash if you ask. Turning the feature off pauses everything and keeps the list.
 
 **🇻🇳 Vietnamese Typing** — off by default; turn it on in **Settings…**:
 
@@ -79,7 +87,8 @@ Builds before 0.1.2 weren't notarized, so macOS Gatekeeper may block them: right
 - **Accessibility** is requested only when you enable Vietnamese Typing — it lets the app read keystrokes and replace a word as you type. Keystrokes are never stored or sent anywhere.
 - **Full Disk Access** is requested only when you enable the Disk Cleaner — macOS protects locations like the Trash and browser caches. The scan is read-only; nothing is deleted until you press Clean and confirm.
 - **No sandbox**: reading CPU temperature (SMC/IOKit) and cleaning caches outside the app's own container are impossible in a sandboxed app. This is also why the app can't be on the Mac App Store.
-- No analytics, no data collection. The only network request is the update check: it downloads the release feed (`appcast.xml`) from GitHub, sending nothing but the app's name and version (in the User-Agent). Turn it off in Settings.
+- **Torrents**: while the feature is on, the torrent engine connects to trackers and other peers, who can see your IP address, as with any BitTorrent app. It also asks your router to open a port (UPnP/NAT-PMP). The engine doesn't run while the feature is off.
+- No analytics, no data collection. Apart from Torrents, the only network request is the update check: it downloads the release feed (`appcast.xml`) from GitHub, sending nothing but the app's name and version (in the User-Agent). Turn it off in Settings.
 
 ## How it works
 
@@ -91,8 +100,11 @@ Builds before 0.1.2 weren't notarized, so macOS Gatekeeper may block them: right
 | Deletion | `FileManager.trashItem` (recoverable) or `removeItem` (opt-in permanent) |
 | Clipboard history | `NSPasteboard` change count polled every 0.5 s; ⌃⌘V via Carbon `RegisterEventHotKey` (no Accessibility permission needed) |
 | Vietnamese typing | A `CGEvent` tap on its own thread; each word is recomposed from the keys typed so far, and what changed is retyped as backspaces plus Unicode text |
+| Torrents | The [Transmission](https://transmissionbt.com) daemon, bundled and run as a separate process, controlled over its JSON-RPC on a password-protected loopback port |
 | Updates | [Sparkle](https://sparkle-project.org), EdDSA-signed zips and an appcast attached to each GitHub release (`scripts/release.sh`) |
 
 ## License
 
 [MIT](LICENSE)
+
+The app bundles an unmodified `transmission-daemon` 4.1.5, a separate program under the GNU GPL ([license](Vendor/Transmission/Transmission-License.txt), [source](https://github.com/transmission/transmission/releases/download/4.1.5/transmission-4.1.5.tar.xz)). `scripts/build-transmission.sh` rebuilds it from that source.

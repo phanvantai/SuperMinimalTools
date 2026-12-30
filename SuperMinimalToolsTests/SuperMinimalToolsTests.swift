@@ -531,3 +531,187 @@ struct KeepAwakeTests {
         #expect(!keepAwake.isActive)
     }
 }
+
+struct TorrentTests {
+
+    private func torrent(
+        status: Torrent.Status, size: Int64 = 1000, left: Int64 = 0, down: Double = 0, up: Double = 0,
+        eta: Int = -1, peers: Int = 1, metadata: Double = 1, error: Int = 0
+    ) -> Torrent {
+        Torrent(
+            hashString: UUID().uuidString, name: "Test", status: status, error: error,
+            errorString: error == 0 ? "" : "No space left", percentDone: 0,
+            metadataPercentComplete: metadata, sizeWhenDone: size, leftUntilDone: left, rateDownload: down,
+            rateUpload: up, eta: eta, peersConnected: peers, uploadRatio: 0, addedDate: 0, downloadDir: "/tmp"
+        )
+    }
+
+    @Test func linksAreRecognized() {
+        let hash = String(repeating: "aB3", count: 13) + "f"
+        #expect(TorrentLink.normalized("  magnet:?xt=urn:btih:\(hash)&dn=x\n") == "magnet:?xt=urn:btih:\(hash)&dn=x")
+        #expect(TorrentLink.normalized(hash) == "magnet:?xt=urn:btih:\(hash)")
+        #expect(TorrentLink.normalized("https://example.com/a.torrent") == "https://example.com/a.torrent")
+        for bad in ["", "hello", "magnet:?dn=x", "/etc/passwd", "file:///etc/passwd", "https://"] {
+            #expect(TorrentLink.normalized(bad) == nil)
+        }
+    }
+
+    @Test func remainingTimeReadsNaturally() {
+        #expect(Torrent.remainingText(seconds: -1) == nil)
+        #expect(Torrent.remainingText(seconds: 20) == "under 1 min")
+        #expect(Torrent.remainingText(seconds: 200) == "3 min")
+        #expect(Torrent.remainingText(seconds: 7500) == "2 hr 5 min")
+        #expect(Torrent.remainingText(seconds: 4 * 86400) == "4 days")
+    }
+
+    @Test func statusSaysWhatIsHappening() {
+        #expect(torrent(status: .stopped, left: 5).statusText == "Paused")
+        #expect(torrent(status: .stopped).statusText == "Done")
+        #expect(torrent(status: .downloading, left: 5, metadata: 0).statusText == "Getting file list")
+        #expect(torrent(status: .downloading, left: 5, peers: 0).statusText == "Looking for peers")
+        #expect(torrent(status: .downloading, left: 5, error: 3).statusText == "No space left")
+    }
+
+    @Test func summaryPutsDownloadsFirst() {
+        #expect(TorrentSummary([]).text == "No torrents")
+        let summary = TorrentSummary([
+            torrent(status: .downloading, size: 1000, left: 500, down: 1000),
+            torrent(status: .downloading, size: 3000, left: 500, down: 1000),
+            torrent(status: .seeding, up: 5000),
+        ])
+        #expect(summary.text == "2 downloading · ↓ " + ByteFormatting.rate(2000))
+        #expect(summary.progress == 0.75)
+        #expect(TorrentSummary([torrent(status: .seeding, up: 5000)]).progress == nil)
+        #expect(TorrentSummary([torrent(status: .stopped, left: 1)]).text == "1 paused")
+        #expect(TorrentSummary([torrent(status: .stopped)]).text == "All done")
+        #expect(TorrentSummary([torrent(status: .stopped, error: 3)]).text == "1 needs attention")
+    }
+
+    @Test func settingsKeepTheUsersChoicesButNotTheOldPassword() {
+        let settings = TorrentEngine.settings(
+            from: ["download-dir": "/Volumes/Big", "rpc-password": "old", "rpc-bind-address": "0.0.0.0"],
+            port: 1234, password: "new"
+        )
+        #expect(settings["download_dir"] as? String == "/Volumes/Big")
+        #expect(settings["rpc_password"] as? String == "new")
+        #expect(settings["rpc_bind_address"] as? String == "127.0.0.1")
+        #expect(settings["rpc_authentication_required"] as? Bool == true)
+        #expect(settings["ratio_limit_enabled"] == nil)
+        #expect(!settings.keys.contains { $0.contains("-") })
+    }
+
+    private func makeFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "torrents-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private func write(_ paths: [String], in folder: URL) throws {
+        for path in paths {
+            let file = folder.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: file)
+        }
+    }
+
+    @Test func trashTakesOnlyTheTorrentsOwnFiles() throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try write(["Show/1.mkv", "Show/sub/2.mkv.part", "Show/.DS_Store", "Shared/a.txt", "Shared/mine.txt",
+                   "single.iso", "other.txt"], in: folder)
+        func trashed(_ paths: [String]) -> [String] {
+            TorrentFiles.itemsToTrash(downloadDir: folder.path, paths: paths).map {
+                String($0.path.dropFirst(folder.standardizedFileURL.path.count + 1))
+            }
+        }
+        #expect(trashed(["Show/1.mkv", "Show/sub/2.mkv"]) == ["Show"])
+        #expect(trashed(["Shared/a.txt"]) == ["Shared/a.txt"])
+        #expect(trashed(["single.iso"]) == ["single.iso"])
+        #expect(trashed(["missing.bin", "../\(folder.lastPathComponent)/other.txt", ""]) == [])
+    }
+
+    /// Runs the bundled engine on a torrent whose data is already on disk.
+    @MainActor
+    @Test func engineAddsPausesAndStops() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let downloads = folder.appending(path: "downloads")
+        try write(["downloads/hello.txt"], in: folder)
+        let engineFolder = folder.appending(path: "engine")
+        try FileManager.default.createDirectory(at: engineFolder, withIntermediateDirectories: true)
+        // Nothing here should reach the network.
+        var settings = TorrentEngine.settings(from: nil, port: 0, password: "")
+        settings.merge([
+            "download_dir": downloads.path, "dht_enabled": false, "port_forwarding_enabled": false,
+            "pex_enabled": false, "peer_port_random_on_start": true,
+        ]) { $1 }
+        try JSONSerialization.data(withJSONObject: settings).write(to: engineFolder.appending(path: "settings.json"))
+
+        let suite = "TorrentTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = TorrentStore(defaults: defaults, folder: engineFolder)
+        store.isEnabled = true
+        defer { store.stop() }
+        try await wait { store.state == .running }
+        #expect(store.options?.downloadDir == downloads.path)
+        #expect(store.options?.seedRatioLimited == true && store.options?.seedRatioLimit == 1)
+
+        // SHA-1 of "x", the file's only piece.
+        let sha1: [UInt8] = [0x11, 0xf6, 0xad, 0x8e, 0xc5, 0x2a, 0x29, 0x84, 0xab, 0xaa,
+                             0xfd, 0x7c, 0x3b, 0x51, 0x65, 0x03, 0x78, 0x5c, 0x20, 0x72]
+        var metainfo = Data("d4:infod6:lengthi1e4:name9:hello.txt12:piece lengthi16384e6:pieces20:".utf8)
+        metainfo.append(contentsOf: sha1)
+        metainfo.append(Data("7:privatei1eee".utf8))
+        let file = folder.appending(path: "hello.torrent")
+        try metainfo.write(to: file)
+
+        await store.add(files: [file])
+        #expect(store.errorMessage == nil)
+        try await wait { store.torrents.first?.status == .seeding }
+        let torrent = try #require(store.torrents.first)
+        #expect(torrent.name == "hello.txt" && torrent.isComplete)
+        #expect(await store.files(of: torrent.id)?.map(\.path) == ["hello.txt"])
+
+        await store.add(files: [file])
+        #expect(store.errorMessage?.contains("already") == true)
+
+        await store.pause([torrent.id])
+        try await wait { store.torrents.first?.isPaused == true }
+
+        var options = try #require(store.options)
+        options.speedLimitDown = 321
+        options.speedLimitDownEnabled = true
+        options.seedRatioLimit = 1.5
+        await store.apply(options)
+
+        // Off and on again: the list and the options are still there.
+        store.isEnabled = false
+        #expect(store.torrents.isEmpty && store.state == .off)
+        store.isEnabled = true
+        try await wait { store.torrents.first?.isPaused == true }
+        #expect(store.options == options)
+
+        await store.remove([torrent.id], trashingFiles: false)
+        try await wait { store.torrents.isEmpty }
+        #expect(FileManager.default.fileExists(atPath: downloads.appending(path: "hello.txt").path))
+
+        // Quitting takes the engine with it.
+        let pidFile = engineFolder.appending(path: "engine.pid")
+        #expect(FileManager.default.fileExists(atPath: pidFile.path))
+        store.isEnabled = false
+        try await wait { !FileManager.default.fileExists(atPath: pidFile.path) }
+    }
+
+    @MainActor
+    private func wait(until condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !condition() {
+            guard ContinuousClock.now < deadline else {
+                Issue.record("Timed out")
+                throw CancellationError()
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+    }
+}

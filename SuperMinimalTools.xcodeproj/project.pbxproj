@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		D14BC8C0305BC5DB00B47B21 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D14BC8C2305BC5DB00B47B21 /* Sparkle */; };
+		D14BC8D1305BC5DB00B47B21 /* transmission-daemon in Copy Torrent Engine */ = {isa = PBXBuildFile; fileRef = D14BC8D0305BC5DB00B47B21 /* transmission-daemon */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		D14BC8D4305BC5DB00B47B21 /* Transmission-License.txt in Resources */ = {isa = PBXBuildFile; fileRef = D14BC8D3305BC5DB00B47B21 /* Transmission-License.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -27,10 +29,24 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		D14BC8D2305BC5DB00B47B21 /* Copy Torrent Engine */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				D14BC8D1305BC5DB00B47B21 /* transmission-daemon in Copy Torrent Engine */,
+			);
+			name = "Copy Torrent Engine";
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		D14BC88A305BC5DA00B47B21 /* SuperMinimalTools.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuperMinimalTools.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D14BC897305BC5DB00B47B21 /* SuperMinimalToolsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SuperMinimalToolsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D14BC8A1305BC5DB00B47B21 /* SuperMinimalToolsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SuperMinimalToolsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D14BC8D0305BC5DB00B47B21 /* transmission-daemon */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.executable"; path = "transmission-daemon"; sourceTree = "<group>"; };
+		D14BC8D3305BC5DB00B47B21 /* Transmission-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Transmission-License.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -77,6 +93,7 @@
 				D14BC88C305BC5DA00B47B21 /* SuperMinimalTools */,
 				D14BC89A305BC5DB00B47B21 /* SuperMinimalToolsTests */,
 				D14BC8A4305BC5DB00B47B21 /* SuperMinimalToolsUITests */,
+				D14BC8D5305BC5DB00B47B21 /* Transmission */,
 				D14BC88B305BC5DA00B47B21 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -91,6 +108,16 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		D14BC8D5305BC5DB00B47B21 /* Transmission */ = {
+			isa = PBXGroup;
+			children = (
+				D14BC8D0305BC5DB00B47B21 /* transmission-daemon */,
+				D14BC8D3305BC5DB00B47B21 /* Transmission-License.txt */,
+			);
+			name = Transmission;
+			path = Vendor/Transmission;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -101,6 +128,7 @@
 				D14BC886305BC5DA00B47B21 /* Sources */,
 				D14BC887305BC5DA00B47B21 /* Frameworks */,
 				D14BC888305BC5DA00B47B21 /* Resources */,
+				D14BC8D2305BC5DB00B47B21 /* Copy Torrent Engine */,
 			);
 			buildRules = (
 			);
@@ -208,6 +236,7 @@
 		D14BC888305BC5DA00B47B21 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
+				D14BC8D4305BC5DB00B47B21 /* Transmission-License.txt in Resources */,
 			);
 		};
 		D14BC895305BC5DB00B47B21 /* Resources */ = {

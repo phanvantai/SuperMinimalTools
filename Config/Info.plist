@@ -9,5 +9,13 @@
 	<string>ja0R9ct7f82u8PIgHjr/zKOxYD0eCpQyIZMGs8NCskM=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<!-- The torrent engine is reached over plain HTTP on 127.0.0.1. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Torrents are saved to your Downloads folder, and Disk Cleaner looks there for leftover installers and large files.</string>
 </dict>
 </plist>
